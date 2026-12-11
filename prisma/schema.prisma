@@ -17,78 +17,103 @@ enum Role {
   TEACHER
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum EvaluationRating {
+  EXCELLENT
+  VERY_GOOD
+  GOOD
+  PASS
+  WEAK
+}
+
 model User {
-  id        String   @id @default(uuid())
+  id        String   @id @default(cuid())
   name      String
   email     String   @unique
   password  String
   role      Role     @default(TEACHER)
   createdAt DateTime @default(now())
 
-  subject  Subject?
-  students Student[]
+  subject     Subject?
+  students    Student[]
+  attendances Attendance[]
+  grades      Grade[]
+  evaluations Evaluation[]
 }
 
 model Subject {
-  id        String @id @default(uuid())
+  id        String @id @default(cuid())
   name      String
   teacherId String @unique
-  teacher   User   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
-  grades Grade[]
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  grades  Grade[]
 }
 
 model Student {
-  id        String @id @default(uuid())
+  id        String @id @default(cuid())
   name      String
   code      String
   className String
   teacherId String
-  teacher   User   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
+  teacher     User         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  attendances Attendance[]
   grades      Grade[]
   evaluations Evaluation[]
-  attendances Attendance[]
 
   @@unique([teacherId, code])
   @@index([teacherId])
 }
 
 model Attendance {
-  id        String   @id @default(uuid())
-  date      DateTime
-  status    String // حاضر | غايب | متأخر
+  id        String           @id @default(cuid())
+  date      DateTime         @db.Date
+  status    AttendanceStatus
   studentId String
-  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   teacherId String
 
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
   @@index([teacherId])
 }
 
 model Grade {
-  id        String   @id @default(uuid())
+  id        String   @id @default(cuid())
   score     Float
   maxScore  Float
   date      DateTime
   studentId String
-  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subjectId String
-  subject   Subject  @relation(fields: [subjectId], references: [id])
   teacherId String
 
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, date])
   @@index([teacherId])
 }
 
 model Evaluation {
-  id                String   @id @default(uuid())
+  id                String           @id @default(cuid())
   month             String
   attendancePercent Float
   averageScore      Float
-  rating            String
+  rating            EvaluationRating
   studentId         String
-  student           Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   teacherId         String
-  createdAt         DateTime @default(now())
+  createdAt         DateTime         @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, month])
   @@index([teacherId])
