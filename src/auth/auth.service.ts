@@ -53,4 +53,39 @@ export class AuthService {
             throw error;
         }
     }
+
+    async login(dto: LoginDto) {
+        const user = await this.prisma.user.findUnique({
+            where: { email: dto.email },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                password: true,
+                role: true,
+            },
+        });
+
+        const hash = user?.password ?? DUMMY_HASH;
+        const same = await bcrypt.compare(dto.password, hash);
+
+        if (!user || !same) {
+            throw new UnauthorizedException('Invalid email or password');
+        }
+
+        const accesstoken = await this.jwt.signAsync({
+            sub: user.id,
+            role: user.role,
+        });
+
+        return {
+            access_token: accesstoken,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+            },
+        };
+    }
 }

@@ -1,0 +1,6 @@
+{
+    "cursor.inlineDiff.enablePerformanceProtection": true,
+    "editor.guides.highlightActiveIndentation": true,
+    "indentRainbow.indicatorStyle": "light",
+    "editor.guides.bracketPairs": "active"
+}
