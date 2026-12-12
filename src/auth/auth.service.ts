@@ -1,0 +1,56 @@
+import {
+    ConflictException,
+    ForbiddenException,
+    Injectable,
+    UnauthorizedException,
+} from '@nestjs/common';
+
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../prisma/prisma.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+
+const BCRYPT_ROUNDS = 10;
+
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-passowrd', BCRYPT_ROUNDS);
+
+@Injectable()
+export class AuthService {
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly jwt: JwtService,
+    ) {}
+
+    async register(dto: RegisterDto) {
+        if (dto.inviteCode !== process.env.INVITE_CODE) { // why invite code check is 1th in auth service
+            throw new ForbiddenException('Invite code is not valid');
+        }
+
+        const password = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
+        try {
+            return await this.prisma.user.create({
+                data: {
+                    name: dto.name,
+                    email: dto.email,
+                    password,
+                    subject: { create: { name: dto.subjectName } }
+                },
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    role: true,
+                    createdAt: true,
+                    subject: { select: { id: true, name: true, } },
+                },
+            })
+        } catch (error) {
+            if ((error as { code?: string }).code === 'P2002') {
+                throw new ConflictException('this email is already registerd')
+            }
+            throw error;
+        }
+    }
+}
