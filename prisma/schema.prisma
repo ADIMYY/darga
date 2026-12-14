@@ -60,6 +60,7 @@ model Student {
   name      String
   code      String
   className String
+  phone     String
   teacherId String
 
   teacher     User         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
