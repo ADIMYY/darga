@@ -42,7 +42,7 @@ export class StudentsService {
 
     async findOne(id: string, teacherId: string) {
         const student = await this.prisma.student.findFirst({
-            where: { id: teacherId },
+            where: { id, teacherId },
         });
 
         if (!student) {
@@ -57,7 +57,7 @@ export class StudentsService {
 
         try {
             const result = await this.prisma.student.updateMany({
-                where: { id: teacherId },
+                where: { id,  teacherId },
                 data: {
                     name: dto.name,
                     code: dto.code,
@@ -84,7 +84,7 @@ export class StudentsService {
 
     async remove(id: string, teacherId: string) {
         const result = await this.prisma.student.deleteMany({
-            where: { id: teacherId },
+            where: { id, teacherId },
         });
 
         if(result.count === 0) {
