@@ -1,0 +1,159 @@
+import {
+    BadRequestException,
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateAssessmentDto } from './dto/create-assessment.dto';
+import { RecordGradesDto } from './dto/record-grades.dto';
+
+@Injectable()
+export class AssessmentsService {
+    constructor(private readonly prisma: PrismaService) {}
+
+    async create(dto: CreateAssessmentDto, teacherId: string) {
+        this.assertDateNotInTheFuture(dto.date);
+
+        const subjectId = await this.subjectOf(teacherId);
+
+        return await this.prisma.assessment.create({
+            data: {
+                title: dto.title.trim(),
+                date: new Date(dto.date),
+                maxScore: dto.maxScore,
+                teacherId,
+                subjectId
+            },
+        });
+    }
+
+    async findAll(teacherId: string) {
+        return await this.prisma.assessment.findMany({
+            where: { teacherId },
+            orderBy: { date: 'desc' },
+            include: { _count: { select: { grades: true } } },
+        });
+    }
+
+    async findOne(id: string, teacherId: string) {
+        const assessment = await this.prisma.assessment.findFirst({
+            where: { id, teacherId },
+        });
+
+        if (!assessment) {
+            throw new NotFoundException('Assessment not found');
+        }
+
+        return assessment;
+    }
+
+    async recordGrades(id: string, dto: RecordGradesDto, teacherId: string) {
+        const assessment = await this.findOne(id, teacherId);
+
+        const studentIds = dto.grades.map((row) => row.studentId);
+        if (new Set(studentIds).size !== studentIds.length) {
+            throw new BadRequestException('The same student appears twice');
+        }
+
+        const his = await this.prisma.student.findMany({
+            where: { id: { in: studentIds } },
+            select: { id: true },
+        });
+
+        if (his.length !== studentIds.length) {
+            throw new NotFoundException('Student not found');
+        }
+
+        for (const row of dto.grades) {
+            if (row.score > assessment.maxScore) {
+                throw new BadRequestException(
+                    'A score is higher than the assessment max',
+                );
+            }
+        }
+
+        await this.prisma.$transaction(
+            dto.grades.map((row) =>
+                this.prisma.grade.upsert({
+                    where: {
+                        studentId_assessmentId: {
+                                studentId: row.studentId,
+                                assessmentId: id,
+                        },
+                    },
+                    create: {
+                        studentId: row.studentId,
+                        assessmentId: id,
+                        teacherId,
+                        score: row.score,
+                    },
+                    update: { score: row.score },
+                }),
+            ),
+        );
+        return this.gradesOf(id, teacherId);
+    }
+
+    gradesOf(id: string, teacherId: string) {
+        return this.prisma.grade.findMany({
+            where: { assessmentId: id, teacherId },
+            orderBy: { student: { name: 'desc' } },
+            include: {
+                student: { select: { id: true, name: true, code: true } },
+            },
+        });
+    }
+
+    async historyOf(studentId: string, teacherId: string) {
+        const student = await this.prisma.student.findFirst({
+            where: { id: studentId, teacherId },
+            select: { id: true },
+        });
+
+        if (!student) {
+            throw new NotFoundException('student not found');
+        }
+
+        return this.prisma.grade.findMany({
+            where: { studentId, teacherId },
+            orderBy: { assessment: { date: 'desc' } },
+            include: {
+                assessment: {
+                    select: { id: true, title: true, date: true, maxScore: true },
+                },
+            },
+        });
+    }
+
+    async averageOf(id: string, teacherId: string) {
+        await this.findOne(id, teacherId);
+
+        const result = await this.prisma.grade.aggregate({
+            where: { assessmentId: id, teacherId },
+            _avg: { score: true },
+            _count: { _all: true },
+        });
+
+        return { average: result._avg.score, count: result._count._all };
+    }
+
+    private async subjectOf(teacherId: string) {
+        const teacher = await this.prisma.user.findUnique({
+            where: { id: teacherId },
+            select: { subject: { select: { id: true } } },
+        });
+
+        if (!teacher?.subject?.id) {
+            throw new ForbiddenException('your Account has no subject yet');
+        }
+
+        return teacher.subject.id;
+    }
+
+    private assertDateNotInTheFuture(date: string) {
+        if (new Date(date).getTime() > Date.now()) {
+            throw new BadRequestException('The date is in the future');
+        }
+    }
+}

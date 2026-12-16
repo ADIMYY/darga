@@ -44,6 +44,7 @@ model User {
   attendances Attendance[]
   grades      Grade[]
   evaluations Evaluation[]
+  assessment Assessment[]
 }
 
 model Subject {
@@ -52,7 +53,7 @@ model Subject {
   teacherId String @unique
 
   teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  grades  Grade[]
+  assessment Assessment[]
 }
 
 model Student {
@@ -86,21 +87,36 @@ model Attendance {
   @@index([teacherId])
 }
 
-model Grade {
+model Assessment {
   id        String   @id @default(cuid())
-  score     Float
+  title     String
+  date      DateTime @db.Date 
   maxScore  Float
-  date      DateTime
-  studentId String
   subjectId String
   teacherId String
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   teacher User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  grades  Grade[]
+     
+  @@unique([teacherId, title, date])
+  @@index([teacherId, date])
+}
 
-  @@index([studentId, date])
+model Grade {
+  id           String @id @default(cuid())
+  score        Float
+  studentId    String
+  assessmentId String
+  teacherId    String
+  
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  teacher    User       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  
+  @@unique([studentId, assessmentId])
   @@index([teacherId])
+  @@index([assessmentId])
 }
 
 model Evaluation {
