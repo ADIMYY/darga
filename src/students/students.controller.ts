@@ -11,6 +11,7 @@ import {
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AssessmentsService } from '../assessments/assessments.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { StudentsService } from './students.service';
@@ -18,7 +19,10 @@ import { StudentsService } from './students.service';
 @UseGuards(JwtAuthGuard)
 @Controller('students')
 export class StudentsController {
-    constructor(private readonly student: StudentsService) {}
+    constructor(
+        private readonly student: StudentsService,
+        private readonly assessments: AssessmentsService,
+    ) {}
 
     @Get()
     findAll(@CurrentUser() user: RequestUser) {
@@ -33,6 +37,11 @@ export class StudentsController {
     @Get(':id')
     findOne(@Param('id') id: string, @CurrentUser() user: RequestUser) {
         return this.student.findOne(id, user.id);
+    }
+    
+    @Get(':id/grades')
+    grades(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+        return this.assessments.historyOf(id, user.id);
     }
 
     @Patch(':id')

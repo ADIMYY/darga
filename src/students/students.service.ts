@@ -3,7 +3,7 @@ import {
     ConflictException, 
     NotFoundException 
 } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import { isUniqueViolation } from '../common/prisma-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
@@ -24,7 +24,7 @@ export class StudentsService {
                 }
             })
         } catch (error) {
-            if (this.isDuplicateCode(error)) {
+            if (isUniqueViolation(error)) {
                 throw new ConflictException(
                     `Student code "${dto.code}" already exist`,
                 );
@@ -67,7 +67,7 @@ export class StudentsService {
             });
             updated = result.count;
         } catch (error) {
-            if (this.isDuplicateCode(error)) {
+            if (isUniqueViolation(error)) {
                 throw new ConflictException(
                     `Student code already exist`,
                 );
@@ -92,11 +92,5 @@ export class StudentsService {
         }
 
         return { deleted: true, id };
-    }
-    
-    private isDuplicateCode(error: unknown): boolean {
-        return (
-            error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
-        );
     }
 }
