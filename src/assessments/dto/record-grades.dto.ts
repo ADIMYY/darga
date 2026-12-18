@@ -12,6 +12,7 @@ import {
 export class GradeRowDto {
     @IsString()
     studentId!: string;
+
     @IsNumber()
     @Min(0)
     score!: number;
