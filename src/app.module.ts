@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { StudentsModule } from './students/students.module';
 import { TeachersModule } from './teachers/teachers.module';
 import { AssessmentsModule } from './assessments/assessments.module';
+import { AttendanceModule } from './attendance/attendance.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AssessmentsModule } from './assessments/assessments.module';
     StudentsModule,
     TeachersModule,
     AssessmentsModule,
+    AttendanceModule,
   ],
   controllers: [AppController],
   providers: [AppService,],
