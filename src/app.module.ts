@@ -8,6 +8,7 @@ import { StudentsModule } from './students/students.module';
 import { TeachersModule } from './teachers/teachers.module';
 import { AssessmentsModule } from './assessments/assessments.module';
 import { AttendanceModule } from './attendance/attendance.module';
+import { EvaluationsModule } from './evaluations/evaluations.module';
 
 @Module({
   imports: [
@@ -18,8 +19,10 @@ import { AttendanceModule } from './attendance/attendance.module';
     TeachersModule,
     AssessmentsModule,
     AttendanceModule,
+    EvaluationsModule,
   ],
   controllers: [AppController],
   providers: [AppService,],
 })
+
 export class AppModule {}
