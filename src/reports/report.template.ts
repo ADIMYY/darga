@@ -48,8 +48,8 @@ export function renderReport(data: ReportData): string {
                 <td>${index + 1}</td>
                 <td class="name">${escapeHtml(row.title)}</td>
                 <td>${formatDate(row.date)}</td>
-                <td>${row.score} / ${row.maxScore}</td>
-                <td>${percent(row.score, row.maxScore)}</td>
+                <td><span dir="ltr" style="unicode-bidi:isolate">${row.score} / ${row.maxScore}</span></td>
+                <td><span dir="ltr" style="unicode-bidi:isolate">${percent(row.score, row.maxScore)}</span></td>
             </tr>`,
         ).join('');
 
