@@ -1,13 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { monthRange } from '../common/month';
 import { PrismaService } from '../prisma/prisma.service';
-import { ratingFor } from './ratings';
-
-export interface MonthFigures {
-    attendancePercent: number;
-    averageScore: number;
-    rating: ReturnType<typeof ratingFor>;
-}
+import { monthFigures } from './figures';
 
 @Injectable()
 export class EvaluationsService {
@@ -23,21 +16,21 @@ export class EvaluationsService {
         const skipped: string[] = [];
 
         for (const student of students) {
-            const figures = await this.figuresFor(student.id, teacherId, month);
+            const figures = await monthFigures(
+                this.prisma,
+                student.id,
+                teacherId,
+                month,
+            );
 
             if (!figures) {
                 skipped.push(student.id);
                 continue;
             }
-
+            
             await this.prisma.evaluation.upsert({
-                where: {studentId_month: { studentId: student.id, month }},
-                create: {
-                    studentId: student.id,
-                    teacherId,
-                    month,
-                    ...figures,
-                },
+                where: { studentId_month: { studentId: student.id, month } },
+                create: { studentId: student.id, teacherId, month, ...figures },
                 update: figures,
             });
 
@@ -68,70 +61,6 @@ export class EvaluationsService {
         }
 
         return evaluation;
-    }
-
-    /**
-     * Returns null when the month has no grades at all: writing a 0 there would
-     * say "the student failed" when the truth is "nothing was recorded".
-     */
-    private async figuresFor(
-        studentId: string,
-        teacherId: string,
-        month: string
-    ): Promise<MonthFigures | null> {
-        const { start, end } = monthRange(month);
-
-        const [attendance, grades] = await Promise.all([
-            this.prisma.attendance.groupBy({
-                by: ['status'],
-                where: { studentId, teacherId, date: { gte: start, lt: end } },
-                _count: { _all: true },
-            }),
-            this.prisma.grade.findMany({
-                where: {
-                    studentId,
-                    teacherId,
-                    assessment: { date: { gte: start, lt: end } },
-                },
-                select: { score: true, assessment: { select: { maxScore: true } } },
-            }),
-        ]);
-
-        if (grades.length === 0) {
-            return null;
-        }
-
-        const daysRecorded = attendance.reduce(
-            (sum, row) => sum + row._count._all,
-            0
-        );
-
-        const daysAttended = attendance.reduce(
-            (sum, row) => row.status === 'ABSENT' ? sum : sum + row._count._all,
-            0
-        );
-
-        const attendancePercent = 
-            daysRecorded === 0
-                ? 0
-                : Math.round((daysAttended / daysRecorded) * 1000) / 10;
-
-        // Each grade becomes a percentage of its own assessment, percent(8/10) === percent(16/20)
-        const averageScore = 
-            Math.round(
-                (grades.reduce(
-                    (sum, row) => sum + (row.score / row.assessment.maxScore) * 100,
-                    0
-                ) / 
-                    grades.length) * 
-                    10,
-            ) / 10;
-
-        return {
-            attendancePercent,
-            averageScore,
-            rating: ratingFor(averageScore)
-        };
     }
 
     private async assertStudent(studentId: string, teacherId: string) {

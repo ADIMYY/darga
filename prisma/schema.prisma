@@ -123,7 +123,7 @@ model Grade {
 model Evaluation {
   id                String           @id @default(cuid())
   month             String
-  attendancePercent Float
+  attendancePercent Float?
   averageScore      Float
   rating            EvaluationRating
   studentId         String

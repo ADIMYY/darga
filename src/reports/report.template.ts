@@ -15,7 +15,7 @@ export interface ReportData {
     month: string;
     teacherName: string;
     subjectName: string;
-    attendancePercent: number;
+    attendancePercent: number | null;
     averageScore: number;
     rating: EvaluationRating;
     assessments: ReportAssessment[];
@@ -34,6 +34,12 @@ function formatDate(date: Date): string {
     const day = String(date.getUTCDate()).padStart(2, '0');
     const month = String(date.getUTCMonth() + 1).padStart(2, '0');
     return `${day}/${month}/${date.getUTCFullYear()}`;
+}
+
+function attendanceText(v: number | null): string {
+    if (v === null) return 'لا يوجد سجل';
+
+    return v + '%';
 }
 
 function percent(score: number, maxScore: number): string {
@@ -131,7 +137,7 @@ export function renderReport(data: ReportData): string {
     <div class="grid">
         <div class="card">
             <div class="label">ﻧﺴﺒﺔ اﻟﺤﻀﻮر</div>
-            <div class="value">${data.attendancePercent}%</div>
+            <div class="value">${attendanceText(data.attendancePercent)}</div>
         </div>
         <div class="card">
             <div class="label">ﻋﺪد اﻟﺘﻘﻴﻴﻤﺎت</div>

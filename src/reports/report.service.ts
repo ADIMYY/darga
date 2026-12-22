@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { monthRange } from '../common/month';
+import { monthFigures } from '../evaluations/figures';
 import { PrismaService } from '../prisma/prisma.service';
 import { renderReport } from './report.template';
 import type { ReportData } from './report.template';
@@ -52,18 +53,16 @@ export class ReportService {
             throw new NotFoundException('Student not found');
         }
 
-        const evaluation = await this.prisma.evaluation.findFirst({
-            where: { studentId, teacherId, month },
-            select: {
-                attendancePercent: true,
-                averageScore: true,
-                rating: true,
-            },
-        });
+        const figures = await monthFigures(
+            this.prisma,
+            studentId,
+            teacherId,
+            month,
+        );
 
-        if (!evaluation) {
+        if (!figures) {
             throw new NotFoundException(
-                `No evaluation for ${month}. Run POST /evaluations/compute first`,
+                `No grades recorded for ${month}`,
             );
         }
 
@@ -86,7 +85,7 @@ export class ReportService {
             }),
             this.prisma.user.findUnique({
                 where: { id: teacherId },
-                select: { name: true, subject: { select: { name: true} } },
+                select: { name: true, subject: { select: { name: true } } },
             }),
         ]);
 
@@ -98,9 +97,9 @@ export class ReportService {
             month,
             teacherName: teacher?.name ?? '',
             subjectName: teacher?.subject?.name ?? '',
-            attendancePercent: evaluation.attendancePercent,
-            averageScore: evaluation.averageScore,
-            rating: evaluation.rating,
+            attendancePercent: figures.attendancePercent,
+            averageScore: figures.averageScore,
+            rating: figures.rating,
             assessments: grades.map((row) => ({
                 title: row.assessment.title,
                 date: row.assessment.date,
@@ -112,8 +111,6 @@ export class ReportService {
     }
 
     private async htmlToPdf(html: string): Promise<Buffer> {
-        // puppeteer v25 is ESM only; a dynamic import works whether the package
-        // you install ships CommonJS or ESM.
         const { default: puppeteer } = await import('puppeteer');
 
         const browser = await puppeteer.launch({
