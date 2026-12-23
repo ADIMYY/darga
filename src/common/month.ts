@@ -15,3 +15,30 @@ export function monthRange(month: string): { start: Date; end: Date } {
 export function isMonth(value: string): boolean {
     return MONTH_PATTERN.test(value);
 }
+
+const ARABIC_MONTHS = [
+    'ﻳﻨﺎﻳﺮ',
+    'ﻓﺒﺮاﻳﺮ',
+    'ﻣﺎرس',
+    'أﺑﺮﻳﻞ',
+    'ﻣﺎﻳﻮ',
+    'ﻳﻮﻧﻴﻮ',
+    'ﻳﻮﻟﻴﻮ',
+    'أﻏﺴﻄﺲ',
+    'ﺳﺒﺘﻤﺒﺮ',
+    'أﻛﺘﻮﺑﺮ',
+    'ﻧﻮﻓﻤﺒﺮ',
+    'دﻳﺴﻤﺒﺮ',
+];
+
+export function  monthLabel(month: string): string {
+    const [year, monthNumber] = month.split('-').map(Number);
+
+    if (!Number.isInteger(year) || !Number.isInteger(monthNumber)) {
+        return month;
+    }
+
+    const name = ARABIC_MONTHS[monthNumber - 1];
+    
+    return name ? `${name} ${year}` : month;
+}

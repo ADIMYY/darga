@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { monthRange } from '../common/month';
+import { monthLabel, monthRange } from '../common/month';
 import { monthFigures } from '../evaluations/figures';
 import { PrismaService } from '../prisma/prisma.service';
 import { renderReport } from './report.template';
@@ -123,6 +123,7 @@ export class ReportService implements OnModuleInit, OnModuleDestroy {
             className: student.className,
             guardianPhone: student.phone,
             month,
+            monthLabel: monthLabel(month),
             teacherName: teacher?.name ?? '',
             subjectName: teacher?.subject?.name ?? '',
             attendancePercent: figures.attendancePercent,

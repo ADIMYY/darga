@@ -13,6 +13,7 @@ export interface ReportData {
     studentCode: string;
     className: string;
     month: string;
+    monthLabel: string;
     teacherName: string;
     subjectName: string;
     attendancePercent: number | null;
@@ -127,7 +128,7 @@ export function renderReport(data: ReportData): string {
         <div class="brand">Darga<span>ﺗﻘﺮﻳﺮ اﻟﻄﺎﻟﺐ اﻟﺸﻬﺮي</span></div>
         <div class="meta">
             ${escapeHtml(data.teacherName)} — ${escapeHtml(data.subjectName)}<br />
-            شهر ${escapeHtml(data.month)}
+            شهر ${escapeHtml(data.monthLabel)}
         </div>
     </header>
 
@@ -176,7 +177,7 @@ export function renderReport(data: ReportData): string {
 
     <footer>
         <span>Darga — ﺗﻘﺮﻳﺮ آﻟﻲ</span>
-        <span>${escapeHtml(data.month)}</span>
+        <span>${escapeHtml(data.monthLabel)}</span>
     </footer>
     </body>
 </html>
