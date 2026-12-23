@@ -55,7 +55,7 @@ export class ReportService implements OnModuleInit, OnModuleDestroy {
 
         return {
             pdf,
-            filename: `darga-${data.studentCode}-${month}.pdf`,
+            filename: `darga-${this.safeName(data.studentCode)}-${month}.pdf`,
             studentName: data.studentName,
             guardianPhone: data.guardianPhone,
         };
@@ -183,5 +183,13 @@ export class ReportService implements OnModuleInit, OnModuleDestroy {
         }
 
         return this.fontFaceCss;
+    }
+
+    private safeName(code: string): string {
+        const cleaned = code
+            .replace(/[\\/:*?"<>|]/g, '')
+            .replace(/\s+/g, '-')
+            .trim();
+        return cleaned.length > 0 ? cleaned : 'student';
     }
 }
