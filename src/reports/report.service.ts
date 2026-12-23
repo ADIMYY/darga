@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { monthRange } from '../common/month';
@@ -6,6 +6,7 @@ import { monthFigures } from '../evaluations/figures';
 import { PrismaService } from '../prisma/prisma.service';
 import { renderReport } from './report.template';
 import type { ReportData } from './report.template';
+import { Browser } from 'puppeteer';
 
 export interface BuiltReport {
     pdf: Buffer;
@@ -15,10 +16,37 @@ export interface BuiltReport {
 }
 
 @Injectable()
-export class ReportService {
+export class ReportService implements OnModuleInit, OnModuleDestroy {
+    private browser: Browser | null = null;
     private fontFaceCss: string | null = null;
 
     constructor(private readonly prisma: PrismaService) {}
+
+    async onModuleInit() {
+        // Pay Chromium's cold start once, at boot, not on the first request.
+        await this.browserOrLaunch();
+    }
+
+    async onModuleDestroy() {
+        await this.browser?.close();
+        this.browser = null;
+    }
+
+    private async browserOrLaunch(): Promise<Browser> {
+        if (this.browser?.connected) {
+            return this.browser;
+        }
+
+        const { default: puppeteer } = await import('puppeteer');
+
+        this.browser = await puppeteer.launch({
+            headless: true,
+            executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+            args: ['--no-sandbox', '--disable-dev-shm-usage'],
+        });
+
+        return this.browser;
+    }
 
     async buildPdf(studentId: string, month: string, teacherId: string): Promise<BuiltReport> {
         const data = await this.dataFor(studentId, month, teacherId);
@@ -111,18 +139,13 @@ export class ReportService {
     }
 
     private async htmlToPdf(html: string): Promise<Buffer> {
-        const { default: puppeteer } = await import('puppeteer');
-
-        const browser = await puppeteer.launch({
-            headless: true,
-            executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
-            args: ['--no-sandbox', '--disable-dev-shm-usage'],
-        });
+        const browser = await this.browserOrLaunch();
+        const page = await browser.newPage();
 
         try {
-            const page = await browser.newPage();
+            page.setDefaultTimeout(15000);
             await page.setContent(html, { waitUntil: 'load' });
-
+    
             const pdf = await page.pdf({
                 format: 'A4',
                 printBackground: true,
@@ -131,12 +154,12 @@ export class ReportService {
                     bottom: '14mm',
                     left: '12mm',
                     right: '12mm',
-                },
+                }
             });
-
+    
             return Buffer.from(pdf);
         } finally {
-            await browser.close();
+            await page.close();
         }
     }
 
