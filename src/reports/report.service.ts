@@ -136,6 +136,12 @@ export class ReportService implements OnModuleInit, OnModuleDestroy {
                 score: row.score,
             })),
             fontFaceCss: await this.arabicFont(),
+            issuedAt: new Intl.DateTimeFormat('ar-EG-u-nu-latn',{
+                timeZone: 'Africa/Cairo',
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric',
+            }).format(new Date()),
         };
     }
 
@@ -150,9 +156,19 @@ export class ReportService implements OnModuleInit, OnModuleDestroy {
             const pdf = await page.pdf({
                 format: 'A4',
                 printBackground: true,
+                displayHeaderFooter: true,
+                headerTemplate: '<span></span>',
+                footerTemplate: `
+                <div style="width:100%;padding:0 12mm;font-size:8px;color:#8a9aa2;
+                            display:flex;justify-content:space-between;
+                            font-family:Helvetica,Arial,sans-serif;">
+                    <span>Darga</span>
+                    <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
+                </div>
+                `,
                 margin: {
                     top: '14mm',
-                    bottom: '14mm',
+                    bottom: '16mm',
                     left: '12mm',
                     right: '12mm',
                 }

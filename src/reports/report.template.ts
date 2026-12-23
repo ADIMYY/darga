@@ -21,6 +21,7 @@ export interface ReportData {
     rating: EvaluationRating;
     assessments: ReportAssessment[];
     fontFaceCss: string;
+    issuedAt: string;
 }
 
 function escapeHtml(value: string): string {
@@ -86,7 +87,7 @@ export function renderReport(data: ReportData): string {
     h1 { font-size: 15pt; margin: 22px 0 12px; }
     .grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 10px;
         margin-bottom: 18px;
     }
@@ -96,6 +97,7 @@ export function renderReport(data: ReportData): string {
         padding: 10px 12px;
         background: #f7faf9;
     }
+    .card .value .muted { font-size: 10pt; color: #8a9aa2; }
     .card .label { font-size: 8.5pt; color: #5a6b74; margin-bottom: 4px; }
     .card .value { font-size: 14pt; font-weight: 700; }
     table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
@@ -138,7 +140,7 @@ export function renderReport(data: ReportData): string {
     <div class="grid">
         <div class="card">
             <div class="label">ﻧﺴﺒﺔ اﻟﺤﻀﻮر</div>
-            <div class="value">${attendanceText(data.attendancePercent)}</div>
+            <div class="value">${data.attendancePercent}</div>
         </div>
         <div class="card">
             <div class="label">ﻋﺪد اﻟﺘﻘﻴﻴﻤﺎت</div>
@@ -146,7 +148,11 @@ export function renderReport(data: ReportData): string {
         </div>
         <div class="card">
             <div class="label">اﻟﻤﺘﻮﺳﻂ</div>
-            <div class="value">${data.averageScore}%</div>
+            <div class="value"><span dir="ltr" style="unicode-bidi:isolate">${data.averageScore}%</span></div>
+        </div>
+        <div class="card rating">
+            <div class="label">اﻟﺘﻘﺪﻳﺮ</div>
+            <div class="value">${RATING_LABELS[data.rating]}</div>
         </div>
     </div>
 
@@ -164,20 +170,9 @@ export function renderReport(data: ReportData): string {
         </tbody>
     </table>
 
-    <div class="summary">
-        <div class="card">
-            <div class="label">اﻟﻤﺘﻮﺳﻂ اﻟﻌﺎم</div>
-            <div class="value">${data.averageScore}%</div>
-        </div>
-        <div class="card rating">
-            <div class="label">اﻟﺘﻘﺪﻳﺮ</div>
-            <div class="value">${RATING_LABELS[data.rating]}</div>
-        </div>
-    </div>
-
     <footer>
         <span>Darga — ﺗﻘﺮﻳﺮ آﻟﻲ</span>
-        <span>${escapeHtml(data.monthLabel)}</span>
+        <span>${escapeHtml(data.monthLabel)} · ﺻﺪر ﻓﻲ ${escapeHtml(data.issuedAt)}</span>
     </footer>
     </body>
 </html>
