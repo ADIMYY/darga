@@ -113,7 +113,7 @@ export class AssessmentsService {
     gradesOf(id: string, teacherId: string) {
         return this.prisma.grade.findMany({
             where: { assessmentId: id, teacherId },
-            orderBy: { student: { name: 'desc' } },
+            orderBy: { student: { name: 'asc' } },
             include: {
                 student: { select: { id: true, name: true, code: true } },
             },
