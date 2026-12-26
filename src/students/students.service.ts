@@ -34,7 +34,7 @@ export class StudentsService {
     }
 
     async findAll(teacherId: string) {
-        return this.prisma.student.findMany({
+        return await this.prisma.student.findMany({
             where: { teacherId },
             orderBy: { name: 'asc' },
         });

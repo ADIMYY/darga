@@ -38,12 +38,6 @@ function formatDate(date: Date): string {
     return `${day}/${month}/${date.getUTCFullYear()}`;
 }
 
-function attendanceText(v: number | null): string {
-    if (v === null) return 'لا يوجد سجل';
-
-    return v + '%';
-}
-
 function percent(score: number, maxScore: number): string {
     return `${Math.round((score / maxScore) * 1000) / 10}%`;
 }
