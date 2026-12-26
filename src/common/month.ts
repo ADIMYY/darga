@@ -42,3 +42,12 @@ export function  monthLabel(month: string): string {
     
     return name ? `${name} ${year}` : month;
 }
+
+/** "2026-12" for right now in Cairo, not in UTC. */
+export function currentMonth(now: Date = new Date()): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric',
+        month: '2-digit',
+    }).format(now);
+}
