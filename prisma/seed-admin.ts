@@ -13,7 +13,9 @@ async function main() {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is missing from .env');
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
-        throw new Error('Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env first');
+        throw new Error(
+        'Set ADMIN_SEED_EMAIL and ADMIN_SEED_PASSWORD in .env first',
+        );
     }
 
     const prisma = new PrismaClient({
