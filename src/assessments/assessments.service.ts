@@ -9,6 +9,7 @@ import { isUniqueViolation } from '../common/prisma-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { RecordGradesDto } from './dto/record-grades.dto';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 @Injectable()
 export class AssessmentsService {
@@ -40,12 +41,20 @@ export class AssessmentsService {
             throw error;
         }
     }
-    async findAll(teacherId: string) {
-        return await this.prisma.assessment.findMany({
-            where: { teacherId },
-            orderBy: { date: 'desc' },
-            include: { _count: { select: { grades: true } } },
-        });
+
+    async findAll(teacherId: string, page: PaginationQueryDto) {
+        const [data, total] = await Promise.all([
+            this.prisma.assessment.findMany({
+                where: { teacherId },
+                orderBy: { date: 'desc' },
+                include: { _count: { select: { grades: true } } },
+                skip: page.skip,
+                take: page.limit,
+            }),
+            this.prisma.assessment.count({ where: { teacherId } }),
+        ]);
+
+        return { data, total, page: page.page, limit: page.limit };
     }
 
     async findOne(id: string, teacherId: string) {
@@ -120,30 +129,43 @@ export class AssessmentsService {
         });
     }
 
-    async historyOf(studentId: string, teacherId: string) {
+    async historyOf(
+        studentId: string, 
+        teacherId: string,
+        page: PaginationQueryDto,
+    ) {
         const student = await this.prisma.student.findFirst({
             where: { id: studentId, teacherId },
             select: { id: true },
         });
-        
+
         if (!student) {
             throw new NotFoundException('Student not found');
         }
 
-        return this.prisma.grade.findMany({
-            where: { studentId, teacherId },
-            orderBy: { assessment: { date: 'desc' } },
-            include: {
-                assessment: {
-                    select: {
-                        id: true,
-                        title: true,
-                        date: true,
-                        maxScore: true,
+        const where = { studentId, teacherId };
+
+        const [data, total] = await Promise.all([
+            this.prisma.grade.findMany({
+                where,
+                orderBy: { assessment: { date: 'desc' } },
+                include: {
+                    assessment: {
+                        select: {
+                            id: true,
+                            title: true,
+                            date: true,
+                            maxScore: true,
+                        },
                     },
                 },
-            },
-        });
+                skip: page.page,
+                take: page.limit,
+            }),
+            this.prisma.grade.count({ where }),
+        ]);
+
+        return { data, total, page: page.page, limit: page.limit };
     }
 
     async averageOf(id: string, teacherId: string) {

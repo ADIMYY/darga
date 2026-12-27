@@ -7,6 +7,7 @@ import {
     Patch,
     Post,
     UseGuards,
+    Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/decorators/current-user.decorator';
@@ -15,6 +16,7 @@ import { AssessmentsService } from '../assessments/assessments.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { StudentsService } from './students.service';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('students')
@@ -40,8 +42,11 @@ export class StudentsController {
     }
     
     @Get(':id/grades')
-    grades(@Param('id') id: string, @CurrentUser() user: RequestUser) {
-        return this.assessments.historyOf(id, user.id);
+    grades(
+        @Param('id') id: string, 
+        @Query() page: PaginationQueryDto,
+        @CurrentUser() user: RequestUser) {
+        return this.assessments.historyOf(id, user.id, page);
     }
 
     @Patch(':id')

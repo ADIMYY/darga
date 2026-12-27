@@ -4,6 +4,7 @@ import {
     Get,
     Param,
     Post,
+    Query,
     Req,
     UseGuards,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AssessmentsService } from './assessments.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { RecordGradesDto } from './dto/record-grades.dto';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 @Controller('assessments')
 @UseGuards(JwtAuthGuard)
@@ -25,8 +27,11 @@ export class AssessmentsController {
     }
 
     @Get()
-    findAll(@CurrentUser() user: RequestUser) {
-        return this.assessments.findAll(user.id);
+    findAll(
+        @Query() page: PaginationQueryDto,
+        @CurrentUser() user: RequestUser
+    ) {
+        return this.assessments.findAll(user.id, page);
     }
 
     @Get(':id')
