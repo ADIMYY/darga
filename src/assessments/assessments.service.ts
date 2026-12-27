@@ -133,8 +133,11 @@ export class AssessmentsService {
         return this.gradesOf(id, teacherId);
     }
 
-    gradesOf(id: string, teacherId: string) {
-        return this.prisma.grade.findMany({
+    async gradesOf(id: string, teacherId: string) {
+        // Same rule as findOne: a foreign id and a missing id must look identical.
+        await this.findOne(id, teacherId);
+
+        return await this.prisma.grade.findMany({
             where: { assessmentId: id, teacherId },
             orderBy: { student: { name: 'asc' } },
             include: {
