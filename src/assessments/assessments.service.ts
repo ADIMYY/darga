@@ -69,6 +69,20 @@ export class AssessmentsService {
         return assessment;
     }
 
+    async remove(id: string, teacherId: string) {
+        // deleteMany with teacherId in the filter: an assessment of another
+        // teacher looks exactly like a missing one (0 rows).
+        const result = await this.prisma.assessment.deleteMany({
+            where: { id, teacherId },
+        });
+
+        if (result.count === 0) {
+            throw new NotFoundException('Assessment not found');
+        }
+
+        return { deleted: true, id };
+    }
+
     async recordGrades(id: string, dto: RecordGradesDto, teacherId: string) {
         const assessment = await this.findOne(id, teacherId);
 

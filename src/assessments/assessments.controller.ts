@@ -1,11 +1,11 @@
 import {
     Body,
     Controller,
+    Delete,
     Get,
     Param,
     Post,
     Query,
-    Req,
     UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -37,6 +37,11 @@ export class AssessmentsController {
     @Get(':id')
     findOne(@Param('id') id: string, @CurrentUser() user: RequestUser) {
         return this.assessments.findOne(id, user.id);
+    }
+
+    @Delete(':id')
+    remove(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+        return this.assessments.remove(id, user.id);
     }
 
     @Get(':id/grades')
