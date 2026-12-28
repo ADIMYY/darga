@@ -10,6 +10,8 @@ import { AssessmentsModule } from './assessments/assessments.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EvaluationsModule } from './evaluations/evaluations.module';
 import { ReportsModule } from './reports/reports.module';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 
 @Module({
   imports: [
@@ -22,9 +24,12 @@ import { ReportsModule } from './reports/reports.module';
     AttendanceModule,
     EvaluationsModule,
     ReportsModule,
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: 60_000, limit: 100 },
+    ]),
   ],
   controllers: [AppController],
-  providers: [AppService,],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard },],
 })
 
 export class AppModule {}

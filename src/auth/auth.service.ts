@@ -4,9 +4,9 @@ import {
     Injectable,
     UnauthorizedException,
 } from '@nestjs/common';
-
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -14,6 +14,21 @@ import { RegisterDto } from './dto/register.dto';
 const BCRYPT_ROUNDS = 10;
 
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-passowrd', BCRYPT_ROUNDS);
+
+/**
+* Compare without leaking where the two strings differ. Length still leaks,
+* which is fine: the code's length is not the secret.
+*/
+function sameSecret(given: string, expected: string | undefined): boolean {
+    if (!expected) {
+        return false;
+    }
+    
+    const a = Buffer.from(given);
+    const b = Buffer.from(expected);
+    
+    return a.length === b.length && timingSafeEqual(a, b);
+}
 
 @Injectable()
 export class AuthService {
@@ -23,7 +38,7 @@ export class AuthService {
     ) {}
 
     async register(dto: RegisterDto) {
-        if (dto.inviteCode !== process.env.INVITE_CODE) { // why invite code check is 1th in auth service
+        if (!sameSecret(dto.inviteCode, process.env.INVITE_CODE)) { // why invite code check is 1th in auth service
             throw new ForbiddenException('Invite code is not valid');
         }
 
