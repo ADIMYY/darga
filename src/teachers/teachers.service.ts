@@ -7,10 +7,6 @@ export class TeachersService {
     constructor(private readonly prisma: PrismaService) {}
 
     async findAll(user: RequestUser) {
-        if (user.role !== 'ADMIN') {
-            throw new ForbiddenException('Admins only');
-        }
-
         return this.prisma.user.findMany({
             where: { role: 'TEACHER' },
             select: {
