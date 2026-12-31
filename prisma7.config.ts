@@ -9,6 +9,11 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+  // The CLI (migrate deploy, migrate status, studio) needs one plain
+  // connection, so it prefers the direct URL. The app itself keeps using
+  // the pooled DATABASE_URL through PrismaService.
+  url:
+    process.env["DATABASE_URL_UNPOOLED"] ?? 
+    process.env["DATABASE_URL"],
   },
 });
