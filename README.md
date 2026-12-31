@@ -9,11 +9,11 @@ Built with NestJS, Prisma 7, PostgreSQL (Neon) and Puppeteer.
 ## What it does
 
 - A teacher registers with an invite code and gets one subject.
-- Students belong to one teacher. The teacher id always comes from the JWT,never from the request body.
+- Students belong to one teacher. The teacher id always comes from the JWT, never from the request body.
 - Another teacher's student id returns **404**, exactly like a missing one.
 - The teacher records assessments, grades and attendance.
 - A month is computed into an evaluation: attendance %, average and rating.
-- `GET /students/:id/report?month=YYYY-MM` renders an Arabic RTL PDF(Puppeteer + Noto Kufi Arabic) with the month's grades average and rating.
+- `GET /students/:id/report?month=YYYY-MM` renders an Arabic RTL PDF (Puppeteer + Noto Kufi Arabic) with the month's grades average and rating.
 
 ## Stack
 
@@ -127,13 +127,7 @@ average, rating) and check that the service always passes `teacherId` to the
 database. The e2e suite creates two teachers, gives each one student, and
 checks that one teacher gets `404` for the other teacher's student.
 
-Postman: import `docs/darga.postman_collection.json` and set `baseUrl`.
-
 ## Roadmap
 
 Deliberately out of scope for now: invite-code table, frontend, email delivery
 of reports, report queue, teacher deactivation. See the notes in the repo.
-
-## License
-
-MIT
